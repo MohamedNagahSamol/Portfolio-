@@ -1,27 +1,18 @@
-import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { Calendar, ExternalLink, Tag } from 'lucide-react';
-import api from '../api';
 import Spinner from '../components/Spinner';
 import { formatFullDate } from '../utils/date';
+import { useCachedResource } from '../utils/cache';
+import { initialBlogPosts } from '../data/initialContent';
 
 export default function Blog() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language?.startsWith('ar') ? 'ar' : 'en';
-  const [posts, setPosts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { data: posts, loading, error } = useCachedResource('blog', '/api/blog', initialBlogPosts);
 
-  useEffect(() => {
-    api.get('/api/blog')
-      .then(({ data }) => data.success ? setPosts(data.data) : setError(data.message))
-      .catch(() => setError(t('common_network_error')))
-      .finally(() => setLoading(false));
-  }, [t]);
-
-  if (loading) return <section id="blog" className="py-24 sm:py-32 flex justify-center"><Spinner size="lg" /></section>;
-  if (error) return <section id="blog" className="py-24 sm:py-32 text-center text-red-500">{error}</section>;
+  if (loading && posts.length === 0) return <section id="blog" className="py-24 sm:py-32 flex justify-center"><Spinner size="lg" /></section>;
+  if (error && posts.length === 0) return <section id="blog" className="py-24 sm:py-32 text-center text-red-500">{error}</section>;
 
   return (
     <section id="blog" className="py-24 sm:py-32">

@@ -1,27 +1,18 @@
-import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { ExternalLink, GraduationCap } from 'lucide-react';
-import api from '../api';
-import Spinner from '../components/Spinner';
 import { formatMonthYear } from '../utils/date';
+import { useCachedResource } from '../utils/cache';
+import { initialCertificates } from '../data/initialContent';
 
 export default function Certificates() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language?.startsWith('ar') ? 'ar' : 'en';
-  const [certificates, setCertificates] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { data: certificates, error } = useCachedResource('certificates', '/api/certificates', initialCertificates);
 
-  useEffect(() => {
-    api.get('/api/certificates')
-      .then(({ data }) => data.success ? setCertificates(data.data) : setError(data.message))
-      .catch(() => setError(t('common_network_error')))
-      .finally(() => setLoading(false));
-  }, [t]);
-
-  if (loading) return <section id="certificates" className="py-24 sm:py-32 flex justify-center"><Spinner size="lg" /></section>;
-  if (error) return <section id="certificates" className="py-24 sm:py-32 text-center text-red-500">{error}</section>;
+  if (error && certificates.length === 0) {
+    return <section id="certificates" className="py-24 sm:py-32 text-center text-red-500">{error}</section>;
+  }
 
   return (
     <section id="certificates" className="py-24 sm:py-32">

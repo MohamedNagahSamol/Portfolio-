@@ -1,39 +1,18 @@
-import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { Briefcase, Calendar } from 'lucide-react';
 import Spinner from '../components/Spinner';
 import { formatMonthYear } from '../utils/date';
-import api from '../api';
+import { useCachedResource } from '../utils/cache';
+import { initialExperiences } from '../data/initialContent';
 
 export default function Experience() {
   const { t, i18n } = useTranslation();
   const lang = i18n.language?.startsWith('ar') ? 'ar' : 'en';
-  const [experiences, setExperiences] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { data: experiences, loading, error } = useCachedResource('experience', '/api/experience', initialExperiences);
   const isRTL = i18n.dir() === 'rtl';
 
-  useEffect(() => {
-    async function fetchExperience() {
-      try {
-        const { data } = await api.get('/api/experience');
-        if (data.success) {
-          setExperiences(data.data);
-        } else {
-          setError(data.message || t('error_fetch_experience'));
-        }
-      } catch (err) {
-        console.error('Error fetching experience:', err);
-        setError(t('common_network_error'));
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchExperience();
-  }, [t]);
-
-  if (loading) {
+  if (loading && experiences.length === 0) {
     return (
       <section id="experience" className="py-24 sm:py-32 flex justify-center">
         <Spinner size="lg" />
@@ -41,7 +20,7 @@ export default function Experience() {
     );
   }
 
-  if (error) {
+  if (error && experiences.length === 0) {
     return (
       <section id="experience" className="py-24 sm:py-32 flex justify-center">
         <div className="text-center p-8 rounded-2xl border border-red-200 bg-red-50 dark:bg-red-900/10 dark:border-red-900/30">

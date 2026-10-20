@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import api from '../../api';
 import Spinner from '../../components/Spinner';
 import { Plus, Edit3, Trash2, X, Check, ArrowLeft } from 'lucide-react';
+import { removeCachedData } from '../../utils/cache';
 
 function getNested(obj, path) {
   return path.split('.').reduce((acc, key) => acc?.[key], obj);
@@ -210,6 +211,7 @@ export default function ContentManager() {
       } else {
         await api.post(config.adminPath, body);
       }
+      removeCachedData(type);
       resetForm();
       await fetchItems();
     } catch (err) {
@@ -222,6 +224,7 @@ export default function ContentManager() {
   const handleDelete = async (id) => {
     try {
       await api.delete(`${config.adminPath}/${id}`);
+      removeCachedData(type);
       setDeleteConfirm(null);
       await fetchItems();
     } catch (err) {

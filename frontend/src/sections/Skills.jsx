@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Layers, Code2, Cpu, Wrench } from 'lucide-react';
 import Spinner from '../components/Spinner';
 import TechIcon from '../components/TechIcon';
-import api from '../api';
+import { useCachedResource } from '../utils/cache';
+import { initialSkills } from '../data/initialContent';
 
 function techLabel(t, tech) {
   const key = 'tech_' + tech.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -20,35 +21,14 @@ const CATEGORIES = [
 
 export default function Skills() {
   const { t } = useTranslation();
-  const [skills, setSkills] = useState([]);
+  const { data: skills, loading, error } = useCachedResource('skills', '/api/skills', initialSkills);
   const [activeTab, setActiveTab] = useState('all');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    async function fetchSkills() {
-      try {
-        const { data } = await api.get('/api/skills');
-        if (data.success) {
-          setSkills(data.data);
-        } else {
-          setError(data.message || t('error_fetch_skills'));
-        }
-      } catch (err) {
-        console.error('Error fetching skills:', err);
-        setError(t('common_network_error'));
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchSkills();
-  }, [t]);
 
   const filteredSkills = activeTab === 'all'
     ? skills
     : skills.filter((s) => s.category === activeTab);
 
-  if (loading) {
+  if (loading && skills.length === 0) {
     return (
       <section id="skills" className="py-24 sm:py-32 flex justify-center">
         <Spinner size="lg" />
@@ -56,7 +36,7 @@ export default function Skills() {
     );
   }
 
-  if (error) {
+  if (error && skills.length === 0) {
     return (
       <section id="skills" className="py-24 sm:py-32 flex justify-center">
         <div className="text-center p-8 rounded-2xl border border-red-200 bg-red-50 dark:bg-red-900/10 dark:border-red-900/30">

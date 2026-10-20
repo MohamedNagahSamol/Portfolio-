@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import Spinner from '../components/Spinner';
 import ProjectCard from '../components/ProjectCard';
-import api from '../api';
+import { useCachedResource } from '../utils/cache';
+import { initialProjects } from '../data/initialContent';
 
 const FILTERS = [
   { id: 'all', label: 'projects_all' },
@@ -15,35 +16,14 @@ const FILTERS = [
 
 export default function Projects() {
   const { t } = useTranslation();
-  const [projects, setProjects] = useState([]);
+  const { data: projects, loading, error } = useCachedResource('projects', '/api/projects', initialProjects);
   const [activeFilter, setActiveFilter] = useState('all');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    async function fetchProjects() {
-      try {
-        const { data } = await api.get('/api/projects');
-        if (data.success) {
-          setProjects(data.data);
-        } else {
-          setError(data.message || t('error_fetch_projects'));
-        }
-      } catch (err) {
-        console.error('Error fetching projects:', err);
-        setError(t('common_network_error'));
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchProjects();
-  }, [t]);
 
   const filteredProjects = activeFilter === 'all' 
     ? projects 
     : projects.filter((p) => p.category === activeFilter);
 
-  if (loading) {
+  if (loading && projects.length === 0) {
     return (
       <section id="projects" className="py-24 sm:py-32 flex justify-center">
         <Spinner size="lg" />
@@ -51,7 +31,7 @@ export default function Projects() {
     );
   }
 
-  if (error) {
+  if (error && projects.length === 0) {
     return (
       <section id="projects" className="py-24 sm:py-32 flex justify-center">
         <div className="text-center p-8 rounded-2xl border border-red-200 bg-red-50 dark:bg-red-900/10 dark:border-red-900/30">
