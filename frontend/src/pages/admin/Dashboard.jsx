@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../../api';
+import { requestMessagesEndpoint } from '../../utils/messagesApi';
 import { Spinner } from '../../components';
 import { 
   FolderKanban, Code2, Briefcase, Award, FileText, MessageSquare, Activity 
@@ -25,13 +26,7 @@ export default function AdminDashboard() {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const fetchMessages = async () => {
-          try {
-            return await api.get('/api/admin/messages');
-          } catch {
-            return await api.get('/api/contact/admin/messages');
-          }
-        };
+        const fetchMessages = () => requestMessagesEndpoint('get');
 
         const endpoints = [
           api.get('/api/projects'),

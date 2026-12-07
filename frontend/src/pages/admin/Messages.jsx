@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import api from '../../api';
+import { requestMessagesEndpoint } from '../../utils/messagesApi';
 import { Spinner } from '../../components';
 import { formatDateTime } from '../../utils/date';
 import { Mail, Trash2, X, ChevronDown, ChevronUp, Inbox, CheckCircle2 } from 'lucide-react';
@@ -17,15 +17,10 @@ export default function AdminMessages() {
   useEffect(() => {
     const fetch = async () => {
       try {
-        const { data } = await api.get('/api/admin/messages');
+        const { data } = await requestMessagesEndpoint('get');
         setMessages(data.data || []);
       } catch {
-        try {
-          const { data } = await api.get('/api/contact/admin/messages');
-          setMessages(data.data || []);
-        } catch {
-          setError(t('admin_messages_load_error'));
-        }
+        setError(t('admin_messages_load_error'));
       } finally {
         setLoading(false);
       }
@@ -35,35 +30,22 @@ export default function AdminMessages() {
 
   const handleMarkRead = async (id) => {
     try {
-      await api.patch(`/api/admin/messages/${id}/read`);
+      await requestMessagesEndpoint('patch', `/${id}/read`);
       setMessages((prev) => prev.map((m) => m._id === id ? { ...m, read: true } : m));
       window.dispatchEvent(new Event('messages-updated'));
-    } catch {
-      try {
-        await api.patch(`/api/contact/admin/messages/${id}/read`);
-        setMessages((prev) => prev.map((m) => m._id === id ? { ...m, read: true } : m));
-        window.dispatchEvent(new Event('messages-updated'));
-      } catch (err) {
-        setError(err.response?.data?.message || t('admin_messages_load_error'));
-      }
+    } catch (err) {
+      setError(err.response?.data?.message || t('admin_messages_load_error'));
     }
   };
 
   const handleDelete = async (id) => {
     try {
-      await api.delete(`/api/admin/messages/${id}`);
+      await requestMessagesEndpoint('delete', `/${id}`);
       setMessages((prev) => prev.filter((m) => m._id !== id));
       setDeleteConfirm(null);
       window.dispatchEvent(new Event('messages-updated'));
-    } catch {
-      try {
-        await api.delete(`/api/contact/admin/messages/${id}`);
-        setMessages((prev) => prev.filter((m) => m._id !== id));
-        setDeleteConfirm(null);
-        window.dispatchEvent(new Event('messages-updated'));
-      } catch (err) {
-        setError(err.response?.data?.message || t('admin_messages_delete_error'));
-      }
+    } catch (err) {
+      setError(err.response?.data?.message || t('admin_messages_delete_error'));
     }
   };
 

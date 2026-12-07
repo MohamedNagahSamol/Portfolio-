@@ -31,21 +31,24 @@ export default function AdminLayout({ children }) {
   useEffect(() => {
     let isMounted = true;
     const fetchUnread = async () => {
-      try {
-        const { data } = await api.get('/api/admin/messages');
-        if (data.success && isMounted) {
+      const applyUnread = (data) => {
+        if (data?.success && isMounted) {
           const unread = (data.data || []).filter(m => !m.read).length;
           setUnreadCount(unread);
         }
-      } catch {
-        try {
-          const { data } = await api.get('/api/contact/admin/messages');
-          if (data.success && isMounted) {
-            const unread = (data.data || []).filter(m => !m.read).length;
-            setUnreadCount(unread);
+      };
+
+      try {
+        const { data } = await api.get('/api/contact/admin/messages');
+        applyUnread(data);
+      } catch (err) {
+        if (err.response?.status === 404) {
+          try {
+            const { data } = await api.get('/api/admin/messages');
+            applyUnread(data);
+          } catch {
+            // ignore error if unauthenticated or offline
           }
-        } catch {
-          // ignore error if unauthenticated or offline
         }
       }
     };
